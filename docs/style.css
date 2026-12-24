@@ -131,7 +131,7 @@ input {
   font-family: inherit;
   font-size: 1.5rem;
 }
-#note { margin-top: .5rem; font-size: 1rem; }
+.note { margin-top: .5rem; font-size: 1rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.1rem; }
 
 button {
@@ -149,7 +149,7 @@ button {
   transition: transform .15s ease;
 }
 button.quiet { background: transparent; color: var(--text); }
-.reveal { border: 0; color: inherit; padding: .7rem 1.1rem; font-size: 1.1rem; text-decoration: underline; text-underline-offset: .2em; }
+button.reveal { border: 0; color: inherit; padding: .7rem 1.1rem; font-size: 1.1rem; text-decoration: underline; text-underline-offset: .2em; }
 button:hover { transform: translateY(-2px); }
 button:active { transform: scale(.97); }
 button:focus-visible, a:focus-visible { outline: 4px solid var(--paper); outline-offset: 3px; }
@@ -159,10 +159,10 @@ button:disabled { cursor: progress; }
   position: absolute;
   left: max(2rem, calc((100vw - 1240px) / 2));
   bottom: 1.4rem;
-  color: var(--text);
-  font-weight: 600;
-  text-underline-offset: .2em;
+  display: flex;
+  gap: 1.75rem;
 }
+.more a { color: var(--text); font-weight: 600; text-underline-offset: .2em; }
 
 /* Scene */
 .scene { position: relative; align-self: end; height: min(78dvh, 660px); margin-bottom: 7dvh; }
@@ -217,6 +217,44 @@ body[data-state="good"] .lock .pupil { transform: none; }
 @keyframes hop { 0%, 100% { transform: none; } 25% { transform: scale(1.05, .93); } 60% { transform: translateY(-34px) scale(.97, 1.04); } }
 @keyframes hop-shadow { 0%, 100% { transform: none; } 25% { transform: scale(1.06); } 60% { transform: scale(.78); } }
 
+/* Secret box page */
+.vault #speak { margin-top: .5rem; padding: .2rem 0; border: 0; font-size: 1.1rem; text-decoration: underline; text-underline-offset: .2em; }
+.vault.inside { --shackle: translateY(-26px) rotate(-16deg); }
+.vault.inside .answer { min-height: 0; }
+.vault.inside .talk { padding-top: 1rem; }
+.items { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .6rem; max-width: 36rem; }
+.items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 1rem;
+  padding: .7rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.items strong { font-weight: 600; overflow-wrap: anywhere; }
+.items output { grid-row: 2; overflow-wrap: anywhere; }
+.items .idea-actions { grid-row: 1 / 3; grid-column: 2; margin: 0; flex-wrap: nowrap; }
+.items button { padding: .3rem .7rem; border: 0; color: inherit; font-size: 1.05rem; text-decoration: underline; text-underline-offset: .2em; }
+.items button:focus-visible { outline-color: var(--ink); }
+#add { max-width: 36rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .75rem; }
+.pair input { font-size: 1.25rem; padding: .7rem 1rem; }
+#add .actions button { font-size: 1.15rem; padding: .6rem 1.1rem; }
+.cipher {
+  display: block;
+  margin: 2.5rem 0;
+  max-height: 9.5rem;
+  overflow: auto;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 /* Grown-ups */
 .how { max-width: calc(1240px + 4rem); margin: 0 auto; padding: 5rem 2rem; }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: end; }
@@ -247,6 +285,8 @@ h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
 .rules li[data-pass="true"]::after { content: "Yours does this"; color: var(--pass); }
 .rules li[data-pass="false"]::after { content: "Yours needs this"; color: var(--fail); }
 .limits { margin-top: 2.5rem; max-width: 62ch; }
+.limits + .limits { margin-top: 1.25rem; }
+.limits a { color: inherit; text-underline-offset: .2em; }
 
 @media (max-width: 800px), (max-width: 1100px) and (orientation: portrait) {
   .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; padding: 1rem 1.25rem 0; }
@@ -258,7 +298,11 @@ h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
   #message { margin-top: .5rem; }
   form { margin-top: 1rem; max-width: none; }
   button { padding: .7rem 1rem; font-size: 1.2rem; }
-  #go { flex: 1; }
+  #go, #open, #put { flex: 1; }
+  .items, #add { max-width: none; }
+  .items li { grid-template-columns: minmax(0, 1fr); }
+  .items .idea-actions { grid-row: 3; grid-column: 1; margin: .3rem 0 0 -.7rem; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
   .raccoon { left: 10%; width: 80%; }
   .intro { gap: 1rem; }
   .guide { width: 96px; margin-right: .5rem; }

@@ -11,12 +11,13 @@ export function say(state, title, message) {
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 
-/** Copy the text of an element, or select it if the browser refuses. */
-export async function copyFrom(source, button) {
+/** Copy text, or show it in an element and select it if the browser refuses. */
+export async function copyText(text, source, button) {
   try {
-    await navigator.clipboard.writeText(source.textContent);
+    await navigator.clipboard.writeText(text);
     button.textContent = "Copied";
   } catch {
+    source.textContent = text;
     getSelection().selectAllChildren(source);
     button.textContent = "Selected, now copy it";
   }
