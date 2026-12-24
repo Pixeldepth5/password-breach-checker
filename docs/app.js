@@ -1,5 +1,5 @@
 import { checkPassword, loadWords, suggestPassword } from "./check.js";
-import { $, copyFrom, say, wirePage } from "./ui.js";
+import { $, copyText, say, wirePage } from "./ui.js";
 
 const body = document.body;
 const form = $("form"), input = $("password"), go = $("go"), idea = $("idea");
@@ -84,7 +84,7 @@ $("another").addEventListener("click", async () => {
   const words = await loadWords();
   if (mine === latest) showIdea(suggestPassword(input.value, words));
 });
-$("copy").addEventListener("click", () => copyFrom($("suggestion"), $("copy")));
+$("copy").addEventListener("click", () => copyText($("suggestion").textContent, $("suggestion"), $("copy")));
 
 wirePage();
 drawCode("CBFDA");

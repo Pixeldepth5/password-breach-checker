@@ -38,7 +38,7 @@
                autocorrect="off" spellcheck="false" aria-describedby="note">
         <button type="button" id="reveal" class="quiet reveal" aria-pressed="false">Show</button>
       </div>
-      <p id="note">Your password never leaves this device.</p>
+      <p id="note" class="note">Your password never leaves this device.</p>
       <div class="actions">
         <button type="submit" id="go">Check password</button>
         <button type="button" id="speak" class="quiet" hidden>Read to me</button>
@@ -47,7 +47,10 @@
   </div>
 
   <div class="scene" id="scene" aria-hidden="true"></div>
-  <a class="more" href="#how">For grown-ups</a>
+  <nav class="more">
+    <a href="#how">For grown-ups</a>
+    <a href="vault.html">Secret box</a>
+  </nav>
 </main>
 
 <section id="how" class="how">
@@ -84,6 +87,7 @@
   </div>
   <p class="limits"><strong>Where the strong one comes from.</strong> It keeps your word and number so you can remember it, then adds 4 random words. Those give about 3.6 quadrillion combinations. It is made on this device and never sent. Save it in a password manager.</p>
   <p class="limits">"Not on the list" means nobody has published it yet. It is not a promise that it is safe. Use a different password for every account.</p>
+  <p class="limits"><a href="https://github.com/Pixeldepth5/password-breach-checker">Read the code on GitHub</a>. This is a student project.</p>
 </section>
 </body>
 </html>

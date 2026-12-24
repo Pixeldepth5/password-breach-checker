@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Secret box</title>
+  <meta name="description" content="A practice vault that locks pretend passwords with one master password.">
+  <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="style.css">
+  <script src="vault.js" type="module"></script>
+</head>
+<body data-state="idle" class="vault">
+
+<main class="stage">
+  <div class="talk">
+    <div class="answer" role="status" aria-live="polite">
+      <h1 id="title">Make a secret box.</h1>
+      <p id="message">One master password locks all the others inside.</p>
+    </div>
+
+    <button type="button" id="speak" class="quiet" hidden>Read to me</button>
+
+    <form id="unlock" novalidate>
+      <label for="master" id="masterLabel">New master password</label>
+      <div class="field">
+        <input id="master" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
+               autocorrect="off" spellcheck="false" aria-describedby="note">
+        <button type="button" id="masterShow" class="quiet reveal" aria-pressed="false">Show</button>
+      </div>
+      <p id="note" class="note">For practice. Use pretend passwords only.</p>
+      <div class="actions">
+        <button type="submit" id="open">Make the box</button>
+        <button type="button" id="invent" class="quiet">Make one for me</button>
+        <button type="button" id="erase" class="quiet" hidden>Erase the box</button>
+      </div>
+    </form>
+
+    <div id="inside" hidden>
+      <ul id="items" class="items"></ul>
+      <form id="add" novalidate>
+        <div class="pair">
+          <div>
+            <label for="name">What is it for?</label>
+            <div class="field"><input id="name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></div>
+          </div>
+          <div>
+            <label for="secret">Pretend password</label>
+            <div class="field">
+              <input id="secret" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
+                     autocorrect="off" spellcheck="false">
+              <button type="button" id="secretShow" class="quiet reveal" aria-pressed="false">Show</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="put">Put it in</button>
+          <button type="button" id="inventSecret" class="quiet">Make one for me</button>
+          <button type="button" id="shut" class="quiet">Lock the box</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <nav class="more">
+    <a href="#how">For grown-ups</a>
+    <a href="./">Password check</a>
+  </nav>
+</main>
+
+<section id="how" class="how">
+  <div class="intro">
+    <div>
+      <h2>What a thief would find</h2>
+      <p class="lead">This is your box as it is saved in this browser. Without the master password, it is only noise.</p>
+    </div>
+    <svg class="guide" data-mascot viewBox="0 0 320 380" aria-hidden="true">
+      <ellipse class="guide-shadow" cx="164" cy="366" rx="138" ry="13"/>
+      <use href="#lock-rig"/>
+    </svg>
+  </div>
+
+  <output id="cipher" class="cipher"></output>
+
+  <div class="facts">
+    <div class="walk">
+      <p><strong>Your master password becomes a key.</strong> It is mixed with random data 600,000 times (PBKDF2 with SHA-256). That makes every wrong guess slow for a thief.</p>
+      <p><strong>The key locks the box.</strong> AES-256-GCM scrambles everything inside. It also notices if anyone changes even one letter of the saved box.</p>
+      <p><strong>The box never leaves this browser.</strong> The master password is never saved. When you make a box, only 5 characters of its hash are sent, to check for leaks.</p>
+    </div>
+    <div class="rules">
+      <h3>What this box cannot do</h3>
+      <ul>
+        <li>Bring back a forgotten master password. Nobody can.</li>
+        <li>Protect you if someone controls your computer while the box is open.</li>
+        <li>Replace a tested password manager. Use one for real passwords.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="limits">The box locks itself after 2 minutes without a tap or a key, and whenever you leave the page.</p>
+  <p class="limits"><a href="https://github.com/Pixeldepth5/password-breach-checker">Read the code on GitHub</a>. This is a student project.</p>
+</section>
+</body>
+</html>
