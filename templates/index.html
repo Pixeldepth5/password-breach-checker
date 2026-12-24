@@ -20,6 +20,15 @@
       <p id="message">Raccoon steals passwords. Lock can check if he has yours.</p>
     </div>
 
+    <div id="idea" class="idea" role="group" aria-labelledby="ideaTitle" hidden>
+      <p id="ideaTitle">Try this strong one</p>
+      <output id="suggestion"></output>
+      <div class="idea-actions">
+        <button type="button" id="copy">Copy password</button>
+        <button type="button" id="another" class="quiet">New idea</button>
+      </div>
+    </div>
+
     <form id="form" novalidate>
       <label for="password">Your password</label>
       <div class="field">
@@ -138,6 +147,7 @@
       </ul>
     </div>
   </div>
+  <p class="limits"><strong>Where the strong one comes from.</strong> It keeps your word and number so you can remember it, then adds 4 random words. Those give about 3.6 quadrillion combinations. It is made on this computer and never sent. Save it in a password manager.</p>
   <p class="limits">"Not on the list" means nobody has published it yet. It is not a promise that it is safe. Use a different password for every account.</p>
 </section>
 </body>

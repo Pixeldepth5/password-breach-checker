@@ -105,3 +105,45 @@ def test_api_answer_never_contains_password_or_full_hash(service):
 
 def test_other_hostnames_are_refused():
     assert app.test_client().get("/", headers={"Host": "evil.example"}).status_code == 400
+
+
+@pytest.mark.parametrize("typed,start,end", [
+    ("tugboat7", "Tugboat-", "-7"),       # keeps the word and the number
+    ("LAMP2024!", "Lamp-", "-2024"),
+    ("password123", "", "-123"),          # a common word is not worth keeping
+    ("password1234", "", ""),             # nor is a run
+    ("a", "", ""),
+    ("x" * 256, "", ""),
+])
+def test_suggestion_matches_what_was_typed(typed, start, end):
+    suggestion = breach.suggest_password(typed)
+    assert suggestion.startswith(start) and suggestion.endswith(end)
+    assert "password" not in suggestion.lower() and "1234" not in suggestion
+
+
+def test_suggestion_strength_comes_from_random_words():
+    made = [breach.suggest_password("tugboat7") for _ in range(300)]
+    words = set(breach.WORDS)
+    assert len(set(made)) == 300
+    for suggestion in made:
+        hook, *picks, number = suggestion.split("-")
+        assert len(picks) == breach.RANDOM_WORDS and set(picks) <= words
+        assert all(breach.check_strength(suggestion).values())
+
+
+def test_word_list_is_large_and_has_no_repeats():
+    assert len(breach.WORDS) == len(set(breach.WORDS)) == 7772
+
+
+def test_only_bad_passwords_get_a_suggestion(service):
+    assert breach.check_password("Tr1cky!Lantern").suggestion is None
+    assert breach.check_password("tugboat").suggestion
+    service["reply"] = FakeReply(row("Tr1cky!Lantern", 3))
+    assert breach.check_password("Tr1cky!Lantern").suggestion
+
+
+def test_new_idea_sends_nothing_out(service):
+    client = app.test_client()
+    ideas = {client.post("/api/suggest", json={"password": "tugboat7"}).json["suggestion"] for _ in range(5)}
+    assert len(ideas) == 5 and service["sent"] == []
+    assert client.post("/api/suggest", json={}).status_code == 400

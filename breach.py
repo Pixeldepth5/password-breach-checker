@@ -6,7 +6,9 @@ hash that starts with those 5, and the match is made on this computer.
 """
 import hashlib
 import re
+import secrets
 from dataclasses import dataclass
+from pathlib import Path
 
 import requests
 
@@ -20,6 +22,10 @@ SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiop", "asdfghj
 COMMON_WORDS = ("password", "letmein", "welcome", "admin", "iloveyou", "monkey", "dragon", "football")
 
 
+WORDS = Path(__file__).with_name("wordlist.txt").read_text().split()
+RANDOM_WORDS = 4
+
+
 class BreachServiceError(Exception):
     """The breach list could not be reached. Never treat this as "safe"."""
 
@@ -31,6 +37,7 @@ class Result:
     prefix: str         # the only thing that was sent
     lookalikes: int     # leaked hashes that share the prefix
     checks: dict        # strength rules, True = passed
+    suggestion: str | None = None  # a stronger password, unless this one is good
 
 
 def split_hash(password: str) -> tuple[str, str]:
@@ -67,6 +74,31 @@ def check_strength(password: str) -> dict[str, bool]:
     }
 
 
+def _memory_hooks(password: str) -> tuple[str, str]:
+    """The user's own word and number, if they are worth keeping ("tugboat7" -> "Tugboat", "7")."""
+    words = [w for w in re.findall(r"[^\W\d_]{4,}", password) if len(w) <= 16 and not _has_easy_pattern(w)]
+    numbers = [n for n in re.findall(r"\d+", password) if len(n) <= 4 and not _has_easy_pattern(n)]
+    return max(words, key=len, default="").capitalize(), max(numbers, key=len, default="")
+
+
+def suggest_password(password: str) -> str:
+    """A much stronger password that still reminds the user of what they typed.
+
+    Swapping letters ("p@ssw0rd") does not help, because attackers try that first.
+    The typed parts are only a memory aid and count for nothing. The strength is
+    the random words: 4 picks from 7,772 is about 3.6 quadrillion combinations.
+    """
+    word, number = _memory_hooks(password)
+    while True:
+        picks = [secrets.choice(WORDS) for _ in range(RANDOM_WORDS)]
+        if not word:
+            picks[0] = picks[0].capitalize()
+        parts = [word, *picks, number or str(secrets.randbelow(90) + 10)]
+        suggestion = "-".join(part for part in parts if part)
+        if all(check_strength(suggestion).values()):  # a random word can contain a run like "rstu"
+            return suggestion
+
+
 def check_password(password: str) -> Result:
     if not password:
         raise ValueError("Type a password first.")
@@ -75,4 +107,5 @@ def check_password(password: str) -> Result:
     count = leaked.get(suffix, 0)
     checks = check_strength(password)
     status = "leaked" if count else "good" if all(checks.values()) else "weak"
-    return Result(status, count, prefix, len(leaked), checks)
+    suggestion = None if status == "good" else suggest_password(password)
+    return Result(status, count, prefix, len(leaked), checks, suggestion)

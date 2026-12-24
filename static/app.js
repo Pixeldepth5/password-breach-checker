@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const body = document.body;
-const form = $("form"), input = $("password"), go = $("go"), reveal = $("reveal"), speak = $("speak");
+const form = $("form"), input = $("password"), go = $("go"), idea = $("idea"), reveal = $("reveal"), speak = $("speak");
 
 const START = [$("title").textContent, $("message").textContent];
 let latest = 0; // ignores an answer that arrives after the password was changed
@@ -21,12 +21,21 @@ function drawCode(prefix) {
   }));
 }
 
+function showIdea(suggestion) {
+  idea.hidden = !suggestion;
+  body.classList.toggle("has-idea", Boolean(suggestion));
+  $("suggestion").textContent = suggestion ?? "";
+  $("ideaTitle").textContent = "Try this strong one";
+  $("copy").textContent = "Copy password";
+}
+
 function showResult(result) {
+  showIdea(result.suggestion);
   if (result.status === "leaked") {
     const times = result.count === 1 ? "1 time" : `${result.count.toLocaleString("en-US")} times`;
-    say("leaked", "Uh oh! Stolen!", `Raccoon has it! It was found ${times}. Pick a new password.`);
+    say("leaked", "Uh oh! Stolen!", `Raccoon has it! It was found ${times}. Do not use it.`);
   } else if (result.status === "weak") {
-    say("weak", "Hmm. Too easy!", "Raccoon does not have it, but he could guess it. Make it longer.");
+    say("weak", "Hmm. Too easy!", "Raccoon does not have it, but he could guess it.");
   } else {
     say("good", "Yay! Not stolen.", "Raccoon does not have it. Keep it secret!");
   }
@@ -39,6 +48,7 @@ function showResult(result) {
 function reset() {
   latest += 1;
   go.disabled = false;
+  showIdea(null);
   if (body.dataset.state !== "idle") say("idle", ...START);
 }
 
@@ -52,6 +62,7 @@ form.addEventListener("submit", async (event) => {
   }
   const mine = ++latest;
   go.disabled = true;
+  showIdea(null);
   say("checking", "Lock is looking...", "Is it on Raccoon's list?");
   const pause = new Promise((done) => setTimeout(done, 900)); // long enough to see Lock look
   let show;
@@ -76,6 +87,32 @@ form.addEventListener("submit", async (event) => {
 input.addEventListener("input", reset);
 input.addEventListener("focus", () => body.classList.add("typing"));
 input.addEventListener("blur", () => body.classList.remove("typing"));
+
+$("another").addEventListener("click", async () => {
+  const mine = latest;
+  try {
+    const reply = await fetch("/api/suggest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: input.value }),
+    });
+    if (!reply.ok) throw new Error("no idea");
+    const { suggestion } = await reply.json();
+    if (mine === latest) showIdea(suggestion);
+  } catch {
+    $("ideaTitle").textContent = "No new idea right now. This one is still strong.";
+  }
+});
+
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("suggestion").textContent);
+    $("copy").textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren($("suggestion"));
+    $("copy").textContent = "Selected, now copy it";
+  }
+});
 
 reveal.addEventListener("click", () => {
   const show = input.type === "password";

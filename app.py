@@ -7,7 +7,7 @@ from dataclasses import asdict
 
 from flask import Flask, jsonify, render_template, request
 
-from breach import BreachServiceError, check_password
+from breach import BreachServiceError, check_password, suggest_password
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4096
@@ -20,11 +20,25 @@ def home():
     return render_template("index.html")
 
 
-@app.post("/api/check")
-def check():
+def typed_password() -> str | None:
     data = request.get_json(silent=True)
     password = data.get("password") if isinstance(data, dict) else None
-    if not isinstance(password, str) or not password:
+    return password if isinstance(password, str) and password else None
+
+
+@app.post("/api/suggest")
+def suggest():
+    """Another idea. Made on this computer, so nothing is sent out."""
+    password = typed_password()
+    if password is None:
+        return jsonify(error="Type a password first."), 400
+    return jsonify(suggestion=suggest_password(password))
+
+
+@app.post("/api/check")
+def check():
+    password = typed_password()
+    if password is None:
         return jsonify(error="Type a password first."), 400
     try:
         return jsonify(asdict(check_password(password)))
