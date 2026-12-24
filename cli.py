@@ -24,6 +24,8 @@ def main() -> None:
     for name, passed in result.checks.items():
         if not passed:
             print(f"  - {TIPS[name]}")
+    if result.suggestion:
+        print(f"Try this instead: {result.suggestion}")
     print(f"Only this was sent: {result.prefix} (5 of 40 hash characters)")
 
 
