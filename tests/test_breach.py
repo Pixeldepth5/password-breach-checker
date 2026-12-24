@@ -1,11 +1,17 @@
 """No test touches the network: the breach service is replaced with a fake."""
 import hashlib
+import json
+from pathlib import Path
 
 import pytest
 import requests
 
 import breach
 from app import app
+
+
+# Also used by check.test.mjs, so the Python and browser versions cannot drift apart
+CASES = json.loads(Path(__file__).with_name("cases.json").read_text())
 
 
 class FakeReply:
@@ -62,17 +68,14 @@ def test_leaked_beats_strong(service):
     assert breach.check_password("Tr1cky!Lantern").status == "leaked"
 
 
-@pytest.mark.parametrize("password,failed", [
-    ("Ab1!xyz", {"long"}),
-    ("lanternumbrella", {"mixed"}),
-    ("Blue1234Lantern!", {"no_pattern"}),
-    ("MyPassword!Lamp7", {"no_pattern"}),
-    ("Laaaamp!Lantern7", {"no_pattern"}),
-    ("lantern umbrella tugboat", set()),
-    ("Tr1cky!Lantern", set()),
-])
+@pytest.mark.parametrize("password,failed", CASES["strength"])
 def test_strength_rules(password, failed):
-    assert {k for k, ok in breach.check_strength(password).items() if not ok} == failed
+    assert [k for k, ok in breach.check_strength(password).items() if not ok] == failed
+
+
+@pytest.mark.parametrize("password,digest", CASES["hashes"])
+def test_hash_is_sha1(password, digest):
+    assert "".join(breach.split_hash(password)) == digest
 
 
 @pytest.mark.parametrize("reply", [requests.ConnectionError(), FakeReply("", ok=False), FakeReply("<html>")])
@@ -80,8 +83,6 @@ def test_service_failure_is_never_reported_as_safe(service, reply):
     service["reply"] = reply
     with pytest.raises(breach.BreachServiceError):
         breach.check_password("anything")
-    response = app.test_client().post("/api/check", json={"password": "anything"})
-    assert response.status_code == 502 and "status" not in response.json
 
 
 def test_spaces_and_unicode_are_kept(service):
@@ -89,32 +90,23 @@ def test_spaces_and_unicode_are_kept(service):
     breach.check_password("naïve lantern ☂ tugboat")
 
 
-def test_api_rejects_bad_input(service):
+def test_web_server_cannot_receive_a_password():
     client = app.test_client()
-    for body in ({}, {"password": ""}, {"password": 5}, ["x"]):
-        assert client.post("/api/check", json=body).status_code == 400
-    assert client.post("/api/check", data="password=x").status_code == 400
-    assert service["sent"] == []
+    assert client.get("/").status_code == 200
+    for path in ("/", "/api/check", "/api/suggest"):
+        assert client.post(path, json={"password": "tugboat7"}).status_code in (404, 405)
 
 
-def test_api_answer_never_contains_password_or_full_hash(service):
-    response = app.test_client().post("/api/check", json={"password": "Tr1cky!Lantern"})
-    assert response.headers["Cache-Control"] == "no-store"
-    assert "Tr1cky" not in response.text and breach.split_hash("Tr1cky!Lantern")[1] not in response.text
+@pytest.mark.parametrize("path", ["/breach.py", "/../breach.py", "/..%2fbreach.py", "/.git/config"])
+def test_only_website_files_are_served(path):
+    assert app.test_client().get(path).status_code == 404
 
 
 def test_other_hostnames_are_refused():
     assert app.test_client().get("/", headers={"Host": "evil.example"}).status_code == 400
 
 
-@pytest.mark.parametrize("typed,start,end", [
-    ("tugboat7", "Tugboat-", "-7"),       # keeps the word and the number
-    ("LAMP2024!", "Lamp-", "-2024"),
-    ("password123", "", "-123"),          # a common word is not worth keeping
-    ("password1234", "", ""),             # nor is a run
-    ("a", "", ""),
-    ("x" * 256, "", ""),
-])
+@pytest.mark.parametrize("typed,start,end", [*CASES["suggestions"], ("x" * 256, "", "")])
 def test_suggestion_matches_what_was_typed(typed, start, end):
     suggestion = breach.suggest_password(typed)
     assert suggestion.startswith(start) and suggestion.endswith(end)
@@ -140,10 +132,3 @@ def test_only_bad_passwords_get_a_suggestion(service):
     assert breach.check_password("tugboat").suggestion
     service["reply"] = FakeReply(row("Tr1cky!Lantern", 3))
     assert breach.check_password("Tr1cky!Lantern").suggestion
-
-
-def test_new_idea_sends_nothing_out(service):
-    client = app.test_client()
-    ideas = {client.post("/api/suggest", json={"password": "tugboat7"}).json["suggestion"] for _ in range(5)}
-    assert len(ideas) == 5 and service["sent"] == []
-    assert client.post("/api/suggest", json={}).status_code == 400

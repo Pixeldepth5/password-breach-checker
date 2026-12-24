@@ -1,16 +1,11 @@
-const $ = (id) => document.getElementById(id);
+import { checkPassword, loadWords, suggestPassword } from "./check.js";
+import { $, copyFrom, say, wirePage } from "./ui.js";
+
 const body = document.body;
-const form = $("form"), input = $("password"), go = $("go"), idea = $("idea"), reveal = $("reveal"), speak = $("speak");
+const form = $("form"), input = $("password"), go = $("go"), idea = $("idea");
 
 const START = [$("title").textContent, $("message").textContent];
 let latest = 0; // ignores an answer that arrives after the password was changed
-
-function say(state, title, message) {
-  body.dataset.state = state;
-  $("title").textContent = title;
-  $("message").textContent = message;
-  if (window.speechSynthesis) speechSynthesis.cancel();
-}
 
 function drawCode(prefix) {
   $("cells").replaceChildren(...Array.from({ length: 40 }, (_, i) => {
@@ -40,7 +35,7 @@ function showResult(result) {
     say("good", "Yay! Not stolen.", "Raccoon does not have it. Keep it secret!");
   }
   drawCode(result.prefix);
-  $("codeNote").textContent = `The password you checked. Only ${result.prefix} was sent. The other 35 characters stayed on this computer.`;
+  $("codeNote").textContent = `The password you checked. Only ${result.prefix} was sent. The other 35 characters stayed on this device.`;
   $("crowd").textContent = result.lookalikes.toLocaleString("en-US");
   for (const item of $("rules").children) item.dataset.pass = result.checks[item.dataset.rule];
 }
@@ -67,13 +62,11 @@ form.addEventListener("submit", async (event) => {
   const pause = new Promise((done) => setTimeout(done, 900)); // long enough to see Lock look
   let show;
   try {
-    const reply = await fetch("/api/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: input.value }),
-    });
-    if (!reply.ok) throw new Error("check failed");
-    const result = await reply.json();
+    const result = await checkPassword(input.value);
+    if (result.status !== "good") {
+      // Still show the answer if the word list cannot load
+      result.suggestion = await loadWords().then((words) => suggestPassword(input.value, words), () => null);
+    }
     show = () => showResult(result);
   } catch {
     show = () => say("error", "Oops! I can't look.", "Lock could not reach the list. Check the internet and try again.");
@@ -85,52 +78,13 @@ form.addEventListener("submit", async (event) => {
 });
 
 input.addEventListener("input", reset);
-input.addEventListener("focus", () => body.classList.add("typing"));
-input.addEventListener("blur", () => body.classList.remove("typing"));
 
 $("another").addEventListener("click", async () => {
   const mine = latest;
-  try {
-    const reply = await fetch("/api/suggest", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: input.value }),
-    });
-    if (!reply.ok) throw new Error("no idea");
-    const { suggestion } = await reply.json();
-    if (mine === latest) showIdea(suggestion);
-  } catch {
-    $("ideaTitle").textContent = "No new idea right now. This one is still strong.";
-  }
+  const words = await loadWords();
+  if (mine === latest) showIdea(suggestPassword(input.value, words));
 });
+$("copy").addEventListener("click", () => copyFrom($("suggestion"), $("copy")));
 
-$("copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText($("suggestion").textContent);
-    $("copy").textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren($("suggestion"));
-    $("copy").textContent = "Selected, now copy it";
-  }
-});
-
-reveal.addEventListener("click", () => {
-  const show = input.type === "password";
-  input.type = show ? "text" : "password";
-  reveal.textContent = show ? "Hide" : "Show";
-  reveal.setAttribute("aria-pressed", show);
-});
-
-if (window.speechSynthesis) {
-  speak.hidden = false;
-  speak.addEventListener("click", () => {
-    speechSynthesis.cancel();
-    // Only the message on screen is read out. The password never is.
-    const line = new SpeechSynthesisUtterance(`${$("title").textContent} ${$("message").textContent}`);
-    line.lang = "en-US";
-    line.rate = 0.9;
-    speechSynthesis.speak(line);
-  });
-}
-
+wirePage();
 drawCode("CBFDA");

@@ -1,0 +1,103 @@
+{
+  "strength": [
+    [
+      "Ab1!xyz",
+      [
+        "long"
+      ]
+    ],
+    [
+      "lanternumbrella",
+      [
+        "mixed"
+      ]
+    ],
+    [
+      "Blue1234Lantern!",
+      [
+        "no_pattern"
+      ]
+    ],
+    [
+      "MyPassword!Lamp7",
+      [
+        "no_pattern"
+      ]
+    ],
+    [
+      "Laaaamp!Lantern7",
+      [
+        "no_pattern"
+      ]
+    ],
+    [
+      "Lantern!Rewq7tug",
+      [
+        "no_pattern"
+      ]
+    ],
+    [
+      "na\u00efve \u2602\u2602",
+      [
+        "long",
+        "mixed"
+      ]
+    ],
+    [
+      "\ud83d\ude00\ud83d\ude01\ud83d\ude02\ud83d\ude03\ud83d\ude04\ud83d\ude05\ud83d\ude06",
+      [
+        "long",
+        "mixed"
+      ]
+    ],
+    [
+      "lantern umbrella tugboat",
+      []
+    ],
+    [
+      "Tr1cky!Lantern",
+      []
+    ]
+  ],
+  "hashes": [
+    [
+      "password123",
+      "CBFDAC6008F9CAB4083784CBD1874F76618D2A97"
+    ],
+    [
+      "na\u00efve lantern \u2602",
+      "D2A53A33CBB353E0BBAB3C0CEC49625C5A9F8FD6"
+    ],
+    [
+      " a ",
+      "745F6778338B484CD6F0664E833B61773BBD18D1"
+    ]
+  ],
+  "suggestions": [
+    [
+      "tugboat7",
+      "Tugboat-",
+      "-7"
+    ],
+    [
+      "LAMP2024!",
+      "Lamp-",
+      "-2024"
+    ],
+    [
+      "password123",
+      "",
+      "-123"
+    ],
+    [
+      "password1234",
+      "",
+      ""
+    ],
+    [
+      "a",
+      "",
+      ""
+    ]
+  ]
+}

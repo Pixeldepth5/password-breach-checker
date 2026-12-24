@@ -1,50 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Is your password stolen?</title>
-  <meta name="description" content="Checks if a password is on the list of stolen passwords, without sharing it.">
-  <link rel="preload" href="{{ url_for('static', filename='fonts/fredoka.woff2') }}" as="font" type="font/woff2" crossorigin>
-  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-  <meta name="color-scheme" content="light dark">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
-</head>
-<body data-state="idle">
-
-<main class="stage">
-  <div class="talk">
-    <div class="answer" role="status" aria-live="polite">
-      <h1 id="title">Is your password stolen?</h1>
-      <p id="message">Raccoon steals passwords. Lock can check if he has yours.</p>
-    </div>
-
-    <div id="idea" class="idea" role="group" aria-labelledby="ideaTitle" hidden>
-      <p id="ideaTitle">Try this strong one</p>
-      <output id="suggestion"></output>
-      <div class="idea-actions">
-        <button type="button" id="copy">Copy password</button>
-        <button type="button" id="another" class="quiet">New idea</button>
-      </div>
-    </div>
-
-    <form id="form" novalidate>
-      <label for="password">Your password</label>
-      <div class="field">
-        <input id="password" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
-               autocorrect="off" spellcheck="false" aria-describedby="note">
-        <button type="button" id="reveal" class="quiet" aria-pressed="false">Show</button>
-      </div>
-      <p id="note">Your password never leaves this computer.</p>
-      <div class="actions">
-        <button type="submit" id="go">Check password</button>
-        <button type="button" id="speak" class="quiet" hidden>Read to me</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="scene" aria-hidden="true">
+// Lock, Raccoon and the bush. Drawn once here and used by both pages.
+document.getElementById("scene").innerHTML = `
     <div class="raccoon-clip">
       <svg class="raccoon" viewBox="0 0 260 330">
         <g stroke="#16213A" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
@@ -111,44 +66,4 @@
       </g>
       </g></g>
     </svg>
-  </div>
-  <a class="more" href="#how">For grown-ups</a>
-</main>
-
-<section id="how" class="how">
-  <div class="intro">
-    <div>
-      <h2>How it checks without sharing your password</h2>
-      <p class="lead">Your password is scrambled into a 40-character code. Only the first 5 characters leave this computer.</p>
-    </div>
-    <svg class="guide" data-mascot viewBox="0 0 320 380" aria-hidden="true">
-      <ellipse class="guide-shadow" cx="164" cy="366" rx="138" ry="13"/>
-      <use href="#lock-rig"/>
-    </svg>
-  </div>
-
-  <figure class="code">
-    <div class="cells" id="cells" aria-hidden="true"></div>
-    <figcaption id="codeNote">Example: the password "password123". Its first 5 characters are CBFDA.</figcaption>
-  </figure>
-
-  <div class="facts">
-    <div class="walk">
-      <p><strong>We ask for look-alikes.</strong> Have I Been Pwned, a public list of leaked passwords, sends back every leaked code that starts with those 5 characters.</p>
-      <p><strong>We compare them here.</strong> Your computer looks for an exact match. The list never learns which code was yours, or if it matched.</p>
-      <p>This is called <strong>k-anonymity</strong>. You hide in a crowd of <span id="crowd">about 2,000</span> look-alikes.</p>
-    </div>
-    <div class="rules">
-      <h3>What makes a password hard to guess</h3>
-      <ul id="rules">
-        <li data-rule="long">12 or more characters</li>
-        <li data-rule="mixed">Letters, numbers and symbols, or 20 or more characters</li>
-        <li data-rule="no_pattern">No common words, 1234 or aaaa</li>
-      </ul>
-    </div>
-  </div>
-  <p class="limits"><strong>Where the strong one comes from.</strong> It keeps your word and number so you can remember it, then adds 4 random words. Those give about 3.6 quadrillion combinations. It is made on this computer and never sent. Save it in a password manager.</p>
-  <p class="limits">"Not on the list" means nobody has published it yet. It is not a promise that it is safe. Use a different password for every account.</p>
-</section>
-</body>
-</html>
+`;
