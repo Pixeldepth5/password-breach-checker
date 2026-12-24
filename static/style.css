@@ -1,0 +1,260 @@
+@font-face {
+  font-family: "Fredoka";
+  src: url("fonts/fredoka.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* The page color IS the answer: blue asks, green is good, yellow is careful, red is bad.
+   Faces and words say the same thing, so color is never the only signal. */
+:root {
+  color-scheme: light;
+  --ink: #16213a;      /* outlines, and text on light surfaces */
+  --paper: #fdfefe;
+  --text: var(--ink);
+  --button: var(--ink);
+  --button-text: var(--paper);
+  --page: var(--paper);
+  --panel: #e4f3fb;
+  --cell: #dfe6ee;
+  --pass: #17683d;
+  --fail: #a52a1c;
+  --sky: #9bd7f7;
+  --ground: #6cc08b;
+  --radius: 20px;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+body[data-state="good"]   { --sky: #7fe0a4; --ground: #45b375; }
+body[data-state="weak"]   { --sky: #ffe07a; --ground: #a8c561; }
+body[data-state="leaked"] { --sky: #ff9384; --ground: #db8080; }
+body[data-state="error"]  { --sky: #cfd8e3; --ground: #a3b3c4; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --text: #f3f7fb;
+    --button: #f3f7fb;
+    --button-text: #16213a;
+    --page: #121b2c;
+    --panel: #1d2a42;
+    --cell: #2a3853;
+    --pass: #7fe0a4;
+    --fail: #ff9d8f;
+    --sky: #234a75;
+    --ground: #245c44;
+  }
+  body[data-state="good"]   { --sky: #17693f; --ground: #0f4a2c; }
+  body[data-state="weak"]   { --sky: #77590c; --ground: #4b4a16; }
+  body[data-state="leaked"] { --sky: #a0342a; --ground: #6e2320; }
+  body[data-state="error"]  { --sky: #45536a; --ground: #303c50; }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--page);
+  font: 500 1.125rem/1.5 "Fredoka", "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+h1, h2, h3, p { margin: 0; text-wrap: balance; }
+[hidden] { display: none !important; }
+
+/* First screen */
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem;
+  padding: 2rem max(2rem, calc((100vw - 1240px) / 2)) 0;
+  background: var(--sky);
+  transition: background-color .45s ease;
+}
+.stage::after {  /* the ground everybody stands on */
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -10% 0;
+  height: 17dvh;
+  border-top: 8px solid var(--ink);
+  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+  background: var(--ground);
+  transition: background-color .45s ease;
+}
+.talk { align-self: center; padding-bottom: 17dvh; }
+.answer { min-height: 13.5rem; display: flex; flex-direction: column; justify-content: flex-end; }
+h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); font-weight: 700; line-height: 1.02; letter-spacing: -.015em; }
+#message { margin-top: 1rem; max-width: 30ch; text-wrap: pretty; font-size: clamp(1.2rem, 1.9vw, 1.5rem); line-height: 1.35; }
+
+form { margin-top: 1.75rem; max-width: 31rem; }
+label { display: block; margin-bottom: .4rem; font-weight: 600; }
+.field {
+  display: flex;
+  align-items: center;
+  border: 4px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.field:focus-within { outline: 4px solid var(--paper); outline-offset: 2px; }
+input {
+  flex: 1;
+  min-width: 0;
+  padding: .85rem 1.1rem;
+  border: 0;
+  outline: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 1.5rem;
+}
+#note { margin-top: .5rem; font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.1rem; }
+
+button {
+  border: 4px solid var(--button);
+  border-radius: var(--radius);
+  padding: .7rem 1.6rem;
+  background: var(--button);
+  color: var(--button-text);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .15s ease;
+}
+button.quiet { background: transparent; color: var(--text); }
+#reveal { border: 0; color: inherit; padding: .7rem 1.1rem; font-size: 1.1rem; text-decoration: underline; text-underline-offset: .2em; }
+button:hover { transform: translateY(-2px); }
+button:active { transform: scale(.97); }
+button:focus-visible, a:focus-visible { outline: 4px solid var(--paper); outline-offset: 3px; }
+button:disabled { cursor: progress; }
+
+.more {
+  position: absolute;
+  left: max(2rem, calc((100vw - 1240px) / 2));
+  bottom: 1.4rem;
+  color: var(--text);
+  font-weight: 600;
+  text-underline-offset: .2em;
+}
+
+/* Scene */
+.scene { position: relative; align-self: end; height: min(78dvh, 660px); margin-bottom: 7dvh; }
+.scene svg { position: absolute; display: block; overflow: visible; }
+.lock { left: 0; bottom: 0; height: 78%; max-width: 62%; }
+.lean, .shadow { transform-origin: 160px 364px; transition: transform .5s var(--spring); }
+.raccoon-clip { position: absolute; right: -7%; bottom: 3%; width: 54%; height: 100%; clip-path: inset(-100% -20% 0); }
+.raccoon { left: 6%; bottom: 0; width: 88%; transform-origin: 50% 100%; transform: translateY(14%); transition: transform .6s var(--spring); }
+.bush { right: -8%; bottom: 0; width: 55%; }
+.loot { opacity: 0; transition: opacity .2s; }
+
+.shackle { transform-origin: 92px 190px; transform: var(--shackle, none); transition: transform .45s var(--spring); }
+.pupil { transition: transform .3s ease; }
+/* Expressions are variables, so the second Lock (a copy of this one) can keep its own */
+.smile { opacity: var(--smile, 0); }
+.grin { opacity: var(--grin, 0); }
+.flat { opacity: var(--flat, 0); }
+.oh { opacity: var(--oh, 0); }
+.shut { opacity: var(--shut, 0); }
+.open { opacity: calc(1 - var(--shut, 0)); }
+.lock .pupil { transform: translateX(6px); }      /* Lock keeps an eye on Raccoon */
+.raccoon .pupil { transform: translateX(-6px); }  /* and Raccoon on Lock */
+
+body[data-state="idle"], body[data-state="checking"] { --smile: 1; }
+body[data-state="good"] { --grin: 1; }
+body[data-state="weak"], body[data-state="error"] { --flat: 1; }
+body[data-state="leaked"] { --oh: 1; --shackle: translateY(-26px) rotate(-16deg); }
+
+/* Typing: Lock shuts its eyes, because it does not peek */
+body[data-state="idle"].typing { --shut: 1; }
+body[data-state="idle"].typing .lean { transform: scale(1.03, .96); }
+
+/* Whole-body poses, so the answer reads even without the face */
+body[data-state="checking"] .lean { transform: rotate(7deg); }
+body[data-state="good"] .lean { transform: scale(.97, 1.04); }
+body[data-state="weak"] .lean { transform: rotate(-6deg); }
+body[data-state="leaked"] .lean { transform: translateX(-8px) rotate(-9deg); }
+
+body[data-state="checking"] .raccoon { transform: translateY(30%); }
+body[data-state="good"] .raccoon { transform: translateY(105%); }
+body[data-state="weak"] .raccoon { transform: translateY(2%); }
+body[data-state="leaked"] .raccoon { transform: translateY(-30%) rotate(4deg); }
+body[data-state="leaked"] .loot { opacity: 1; }
+body[data-state="good"] .lock .pupil { transform: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-state="checking"] .lock .pupil { animation: look .8s ease-in-out infinite alternate; }
+  body[data-state="good"] .lock .lean { animation: hop .55s ease-out 2; }
+  body[data-state="good"] .lock .shadow { animation: hop-shadow .55s ease-out 2; }
+}
+@keyframes look { from { transform: translateX(-11px); } to { transform: translateX(11px); } }
+@keyframes hop { 0%, 100% { transform: none; } 25% { transform: scale(1.05, .93); } 60% { transform: translateY(-34px) scale(.97, 1.04); } }
+@keyframes hop-shadow { 0%, 100% { transform: none; } 25% { transform: scale(1.06); } 60% { transform: scale(.78); } }
+
+/* Grown-ups */
+.how { max-width: calc(1240px + 4rem); margin: 0 auto; padding: 5rem 2rem; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: end; }
+.guide { --smile: 1; --grin: 0; --flat: 0; --oh: 0; --shut: 0; --shackle: none; width: 190px; overflow: visible; margin-right: 1.5rem; transform: rotate(6deg); }
+.guide-shadow { fill: var(--ink); opacity: .16; }
+h2 { max-width: 22ch; font-size: clamp(2rem, 4vw, 3.1rem); font-weight: 700; line-height: 1.08; }
+.lead { margin-top: 1rem; max-width: 46ch; font-size: 1.3rem; }
+.code { margin: 2.5rem 0; }
+.cells { display: grid; grid-template-columns: repeat(40, minmax(0, 1fr)); gap: 4px; }
+.cells span {
+  display: grid;
+  place-items: center;
+  height: 3.2rem;
+  border-radius: 8px;
+  background: var(--cell);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.cells span.sent { background: var(--button); color: var(--button-text); }
+figcaption { margin-top: .9rem; }
+.facts { display: grid; grid-template-columns: 3fr 2fr; gap: 3.5rem; align-items: start; }
+.walk { display: grid; gap: 1rem; max-width: 58ch; }
+.walk p, .limits { text-wrap: pretty; }
+.rules { padding: 1.75rem; border-radius: var(--radius); background: var(--panel); }
+h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
+.rules ul { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.rules li[data-pass]::after { display: block; font-weight: 700; }
+.rules li[data-pass="true"]::after { content: "Yours does this"; color: var(--pass); }
+.rules li[data-pass="false"]::after { content: "Yours needs this"; color: var(--fail); }
+.limits { margin-top: 2.5rem; max-width: 62ch; }
+
+@media (max-width: 800px), (max-width: 1100px) and (orientation: portrait) {
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; padding: 1rem 1.25rem 0; }
+  .stage::after { inset: calc(31dvh + 1rem) -10% 0; height: auto; border-radius: 0; }
+  .scene { order: -1; height: 34dvh; width: min(100%, 24rem); margin: 0 auto; }
+  .talk { align-self: start; margin: 0 -1.25rem; padding: 1.25rem 1.25rem 4rem; }
+  .answer { min-height: 8.75rem; justify-content: flex-start; }
+  h1 { font-size: clamp(2.1rem, 10vw, 3rem); }
+  #message { margin-top: .5rem; }
+  form { margin-top: 1rem; max-width: none; }
+  button { padding: .7rem 1rem; font-size: 1.2rem; }
+  #go { flex: 1; }
+  .raccoon { left: 10%; width: 80%; }
+  .intro { gap: 1rem; }
+  .guide { width: 96px; margin-right: .5rem; }
+  .more { left: 1.25rem; bottom: 1.1rem; }
+  .how { padding: 3.5rem 1.25rem; }
+  .cells { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+}
+@media (max-height: 700px) and (orientation: landscape) and (min-width: 801px) {
+  .answer { min-height: 10rem; }
+  h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); }
+  form { margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
