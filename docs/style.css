@@ -149,7 +149,7 @@ button {
   transition: transform .15s ease;
 }
 button.quiet { background: transparent; color: var(--text); }
-#reveal { border: 0; color: inherit; padding: .7rem 1.1rem; font-size: 1.1rem; text-decoration: underline; text-underline-offset: .2em; }
+.reveal { border: 0; color: inherit; padding: .7rem 1.1rem; font-size: 1.1rem; text-decoration: underline; text-underline-offset: .2em; }
 button:hover { transform: translateY(-2px); }
 button:active { transform: scale(.97); }
 button:focus-visible, a:focus-visible { outline: 4px solid var(--paper); outline-offset: 3px; }

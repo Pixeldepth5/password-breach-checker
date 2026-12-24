@@ -1,4 +1,4 @@
-"""Core logic, shared by the terminal version and the web page.
+"""Core logic for the terminal version. docs/check.js has the same rules for the website.
 
 k-anonymity: the password is hashed here with SHA-1 and only the first 5 of the
 hash's 40 characters are sent to Have I Been Pwned. It replies with every leaked
@@ -22,7 +22,7 @@ SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiop", "asdfghj
 COMMON_WORDS = ("password", "letmein", "welcome", "admin", "iloveyou", "monkey", "dragon", "football")
 
 
-WORDS = Path(__file__).with_name("wordlist.txt").read_text().split()
+WORDS = Path(__file__).with_name("docs").joinpath("wordlist.txt").read_text().split()
 RANDOM_WORDS = 4
 
 
