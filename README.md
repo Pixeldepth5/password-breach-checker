@@ -6,7 +6,7 @@ Checks if a password is on the list of known stolen passwords, without the passw
 
 ![The checker finding that "tugboat7" was leaked, and suggesting a stronger password](docs/screenshots/leaked.jpg)
 
-The page is made so anyone can follow it. Raccoon steals passwords. Lock checks if he has yours. The screen turns green, yellow or red, and a button reads the answer out loud.
+The answer is in plain words, with an icon and a color. Beside it, the page shows the 5 characters that were sent and real leaked hashes that start the same way.
 
 ## How your password stays private
 
@@ -19,12 +19,12 @@ This uses **k-anonymity**: your request looks the same as many others, so nobody
 
 For `password123` the hash starts with `CBFDA`, so `CBFDA` is all that is sent. The service never learns the password, the full hash, or if there was a match. This website has no server code, so there is nothing that could receive a password.
 
-| Screen | Meaning |
+| Answer | Meaning |
 |---|---|
-| Red | Found in known breaches, with the number of times. Do not use it. |
-| Yellow | Not found, but easy to guess. |
-| Green | Not found, and it passes the strength checks. |
-| Gray | The service could not be reached. It never guesses "safe". |
+| Found in known breaches (red) | It is in the breach data, with the number of times. Do not use it. |
+| Not found, but easy to guess (amber) | It is not in the breach data, but it fails a strength check. |
+| Not found in known breaches (green) | It also passes the strength checks. |
+| The check could not be completed (gray) | The service could not be reached. It never guesses "safe". |
 
 ## Stronger password suggestions
 
@@ -37,14 +37,14 @@ It keeps your word and number so the new password is easier to remember. Those p
 
 ## The encrypted practice vault
 
-![What is saved in the browser: only scrambled text](docs/screenshots/thief-view.jpg)
+![The unlocked vault, next to the encrypted text saved in the browser](docs/screenshots/vault.jpg)
 
-The "Secret box" page locks a list of pretend passwords with one master password.
+The Vault page encrypts a list of pretend passwords with one master password.
 
 - **Key:** PBKDF2 with SHA-256, 600,000 rounds and a random 16-byte salt.
-- **Lock:** AES-256-GCM with a new random IV on every save. Any change to the saved data is detected.
-- **Storage:** only the scrambled box is saved, in this browser. The master password never is.
-- **Rules:** the master password must pass the breach and strength checks. The box locks after 2 minutes, or when you leave the page.
+- **Encryption:** AES-256-GCM with a new random IV on every save. Any change to the saved data is detected.
+- **Storage:** only the encrypted data is saved, in this browser. The master password never is.
+- **Rules:** the master password must pass the breach and strength checks. The vault locks after 2 minutes, or when you leave the page.
 
 It is a demo for learning. Use a tested password manager for real passwords.
 
@@ -56,7 +56,7 @@ pip install -r requirements.txt
 python app.py               # the website, at http://localhost:5050
 python cli.py               # the terminal version
 python -m pytest            # 36 Python tests
-node --test tests/          # 16 browser code tests, needs Node 22 or newer
+node --test tests/          # 17 browser code tests, needs Node 22 or newer
 ```
 
 | File | Job |
@@ -80,8 +80,8 @@ node --test tests/          # 16 browser code tests, needs Node 22 or newer
 - The strength rules are simple and can miss some weak passwords.
 - The vault cannot protect you if someone controls your computer while it is open.
 - PBKDF2 is what browsers have built in. Argon2id is harder to attack with graphics cards, but needs an outside library.
-- Other GitHub Pages sites from this account share the same browser storage. They could read or erase the scrambled box, but not open it without the master password.
+- Other GitHub Pages sites from this account share the same browser storage. They could read or erase the encrypted vault, but not open it without the master password.
 
 ## Credits
 
-Breach data: [Have I Been Pwned](https://haveibeenpwned.com/Passwords) by Troy Hunt. Word list: [EFF long word list](https://www.eff.org/dice), CC BY 3.0 US, without its 4 hyphenated words. Font: Fredoka, [SIL Open Font License](docs/fonts/OFL.txt).
+Breach data: [Have I Been Pwned](https://haveibeenpwned.com/Passwords) by Troy Hunt. Word list: [EFF long word list](https://www.eff.org/dice), CC BY 3.0 US, without its 4 hyphenated words. Font: Inter, [SIL Open Font License](docs/fonts/OFL.txt). Icons: [Phosphor](https://github.com/phosphor-icons/core), MIT License.

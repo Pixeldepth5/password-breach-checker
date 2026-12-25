@@ -45,6 +45,15 @@ test("a leaked password reports its count, even if it looks strong", async () =>
   assert.deepEqual([result.status, result.count, result.lookalikes], ["leaked", 3, 2]);
 });
 
+test("the look-alikes shown on the page never include your own hash", async () => {
+  const [, own] = await splitHash("Tr1cky!Lantern");
+  const others = Array.from({ length: 200 }, (_, i) => i.toString(16).toUpperCase().padStart(35, "0"));
+  reply = () => new Response([...others, own].map((suffix) => `${suffix}:2`).join("\r\n"));
+  const { sample, lookalikes } = await checkPassword("Tr1cky!Lantern");
+  assert.equal(lookalikes, 201);
+  assert.ok(sample.length > 10 && sample.length <= 14 && sample.every((suffix) => others.includes(suffix)));
+});
+
 test("filler rows are not leaks", async () => {
   const text = await row("Tr1cky!Lantern", 0);
   reply = () => new Response(text);

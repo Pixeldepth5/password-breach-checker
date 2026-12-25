@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Secret box</title>
-  <meta name="description" content="A practice vault that locks pretend passwords with one master password.">
-  <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <title>Practice vault | Password Breach Checker</title>
+  <meta name="description" content="A practice vault that encrypts pretend passwords in your browser with one master password.">
+  <link rel="preload" href="fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="style.css">
@@ -15,94 +15,135 @@
 </head>
 <body data-state="idle" class="vault">
 
-<main class="stage">
-  <div class="talk">
-    <div class="answer" role="status" aria-live="polite">
-      <h1 id="title">Make a secret box.</h1>
-      <p id="message">One master password locks all the others inside.</p>
-    </div>
+<a class="skip" href="#main">Skip to main content</a>
 
-    <button type="button" id="speak" class="quiet" hidden>Read to me</button>
+<header class="bar">
+  <a class="brand" href="./"><svg aria-hidden="true"><use href="icons.svg#shield"/></svg>Password Breach Checker</a>
+  <nav aria-label="Main">
+    <a href="./">Checker</a>
+    <a href="vault.html" aria-current="page">Vault</a>
+    <a href="https://github.com/Pixeldepth5/password-breach-checker">GitHub</a>
+  </nav>
+</header>
 
-    <form id="unlock" novalidate>
-      <label for="master" id="masterLabel">New master password</label>
-      <div class="field">
-        <input id="master" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
-               autocorrect="off" spellcheck="false" aria-describedby="note">
-        <button type="button" id="masterShow" class="quiet reveal" aria-pressed="false">Show</button>
-      </div>
-      <p id="note" class="note">For practice. Use pretend passwords only.</p>
-      <div class="actions">
-        <button type="submit" id="open">Make the box</button>
-        <button type="button" id="invent" class="quiet">Make one for me</button>
-        <button type="button" id="erase" class="quiet" hidden>Erase the box</button>
-      </div>
-    </form>
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <div class="tool">
+      <h1>Encrypted practice vault</h1>
+      <p class="lead">One master password encrypts a list of passwords. This is a demo, so use pretend passwords only.</p>
 
-    <div id="inside" hidden>
-      <ul id="items" class="items"></ul>
-      <form id="add" novalidate>
-        <div class="pair">
-          <div>
-            <label for="name">What is it for?</label>
-            <div class="field"><input id="name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></div>
-          </div>
-          <div>
-            <label for="secret">Pretend password</label>
-            <div class="field">
-              <input id="secret" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
-                     autocorrect="off" spellcheck="false">
-              <button type="button" id="secretShow" class="quiet reveal" aria-pressed="false">Show</button>
+      <div class="card">
+        <div class="result">
+          <div class="status" role="status">
+            <svg class="icon" aria-hidden="true"><use id="icon" href="icons.svg#lock"/></svg>
+            <div>
+              <p id="title">Create a vault</p>
+              <p id="message">Choose a master password to start.</p>
             </div>
           </div>
         </div>
-        <div class="actions">
-          <button type="submit" id="put">Put it in</button>
-          <button type="button" id="inventSecret" class="quiet">Make one for me</button>
-          <button type="button" id="shut" class="quiet">Lock the box</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <div class="scene" id="scene" aria-hidden="true"></div>
-  <nav class="more">
-    <a href="#how">For grown-ups</a>
-    <a href="./">Password check</a>
-  </nav>
+        <form id="unlock" novalidate>
+          <label for="master" id="masterLabel">New master password</label>
+          <div class="entry">
+            <div class="field">
+              <input id="master" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
+                     autocorrect="off" spellcheck="false">
+              <button type="button" id="masterShow" class="reveal" aria-pressed="false">Show</button>
+            </div>
+            <button type="submit" id="open">Create vault</button>
+          </div>
+          <p id="masterError" class="error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="button" id="invent" class="quiet">Generate password</button>
+            <button type="button" id="erase" class="quiet danger" hidden>Erase vault</button>
+          </div>
+        </form>
+        <div id="confirm" class="confirm" role="group" aria-labelledby="confirmText" hidden>
+          <p id="confirmText">Erase the vault and everything in it? This cannot be undone.</p>
+          <div class="actions">
+            <button type="button" id="eraseNo" class="quiet">Keep vault</button>
+            <button type="button" id="eraseYes" class="quiet danger">Erase vault</button>
+          </div>
+        </div>
+
+        <div id="inside" hidden>
+          <ul id="items" class="items"></ul>
+          <div id="removed" class="removed" hidden>
+            <p id="removedText"></p>
+            <button type="button" id="undo" class="quiet" aria-describedby="removedText">Undo</button>
+          </div>
+          <form id="add" novalidate>
+            <div class="pair">
+              <div>
+                <label for="name">Account</label>
+                <div class="field"><input id="name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></div>
+                <p id="nameError" class="error" role="alert" hidden></p>
+              </div>
+              <div>
+                <label for="secret">Pretend password</label>
+                <div class="field">
+                  <input id="secret" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
+                         autocorrect="off" spellcheck="false">
+                  <button type="button" id="secretShow" class="reveal" aria-pressed="false">Show</button>
+                </div>
+                <p id="secretError" class="error" role="alert" hidden></p>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" id="put">Add to vault</button>
+              <button type="button" id="inventSecret" class="quiet">Generate password</button>
+              <button type="button" id="shut" class="quiet">Lock vault</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <figure class="stream saved">
+      <figcaption>What is saved in this browser. This is all a thief would find here, and it cannot be read without the master password.</figcaption>
+      <p class="cipher"><output id="cipher"></output><span id="blank" aria-hidden="true"></span></p>
+    </figure>
+  </section>
+
+  <section id="how" class="how">
+    <h2>How the encryption works</h2>
+    <div class="cells">
+      <article class="narrow solid">
+        <h3>The master password becomes a key</h3>
+        <p>PBKDF2 mixes it with random data, then repeats the work this many times. That makes every wrong guess slow.</p>
+        <p class="figure">600,000</p>
+      </article>
+      <article class="wide tinted">
+        <h3>The key encrypts the list</h3>
+        <p>AES-256-GCM encrypts everything in the vault. It also detects any change to the saved data.</p>
+        <p class="figure">256 <span>bit key</span></p>
+      </article>
+      <article class="full top">
+        <div>
+          <h3>The vault stays in this browser</h3>
+          <p>The master password is never saved. When you create a vault, only 5 characters of its hash are sent, to check for leaks.</p>
+        </div>
+        <div>
+          <h3>It locks itself</h3>
+          <p>The vault locks after 2 minutes without activity, and whenever you leave the page.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="note">
+    <h2>What it cannot do</h2>
+    <ul>
+      <li>Recover a forgotten master password.</li>
+      <li>Protect you if someone controls your computer while the vault is open.</li>
+      <li>Replace a tested password manager. Use one for real passwords.</li>
+    </ul>
+  </section>
 </main>
 
-<section id="how" class="how">
-  <div class="intro">
-    <div>
-      <h2>What a thief would find</h2>
-      <p class="lead">This is your box as it is saved in this browser. Without the master password, it is only noise.</p>
-    </div>
-    <svg class="guide" data-mascot viewBox="0 0 320 380" aria-hidden="true">
-      <ellipse class="guide-shadow" cx="164" cy="366" rx="138" ry="13"/>
-      <use href="#lock-rig"/>
-    </svg>
-  </div>
-
-  <output id="cipher" class="cipher"></output>
-
-  <div class="facts">
-    <div class="walk">
-      <p><strong>Your master password becomes a key.</strong> It is mixed with random data 600,000 times (PBKDF2 with SHA-256). That makes every wrong guess slow for a thief.</p>
-      <p><strong>The key locks the box.</strong> AES-256-GCM scrambles everything inside. It also notices if anyone changes even one letter of the saved box.</p>
-      <p><strong>The box never leaves this browser.</strong> The master password is never saved. When you make a box, only 5 characters of its hash are sent, to check for leaks.</p>
-    </div>
-    <div class="rules">
-      <h3>What this box cannot do</h3>
-      <ul>
-        <li>Bring back a forgotten master password. Nobody can.</li>
-        <li>Protect you if someone controls your computer while the box is open.</li>
-        <li>Replace a tested password manager. Use one for real passwords.</li>
-      </ul>
-    </div>
-  </div>
-  <p class="limits">The box locks itself after 2 minutes without a tap or a key, and whenever you leave the page.</p>
-  <p class="limits"><a href="https://github.com/Pixeldepth5/password-breach-checker">Read the code on GitHub</a>. This is a student project.</p>
-</section>
+<footer>
+  <p>A student project. Breach data from <a href="https://haveibeenpwned.com/">Have I Been Pwned</a>. Word list from the <a href="https://www.eff.org/dice">EFF</a>.</p>
+</footer>
 </body>
 </html>

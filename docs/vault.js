@@ -1,13 +1,12 @@
 import { checkPassword, loadWords, suggestPassword } from "./check.js";
-import { $, copyText, say, setShown, wirePage } from "./ui.js";
+import { $, copyText, fieldError, relabel, say, setShown, wirePage } from "./ui.js";
 import { lockItems, makeKey, newSalt, unlockItems } from "./vault-crypto.js";
 
 const STORE = "practice-vault";
 const AUTO_LOCK = 2 * 60 * 1000;
-const body = document.body;
 const master = $("master"), open = $("open"), inside = $("inside"), unlock = $("unlock"), erase = $("erase");
 
-let session = null; // { items, key, salt } while the box is open, and only in memory
+let session = null; // { items, key, salt, undo } while the vault is open, and only in memory
 let timer;
 
 const read = () => {
@@ -16,7 +15,14 @@ const read = () => {
 
 function showStolenView() {
   const saved = read();
-  $("cipher").textContent = saved ? saved.data : "Nothing yet. Make a box, then look here again.";
+  const text = saved ? saved.data : "Nothing is saved yet. ";
+  $("cipher").textContent = text;
+  $("blank").textContent = "\u2022".repeat(Math.max(0, 640 - text.length)); // fills the rest of the space
+}
+
+function sayClosed(message) {
+  if (read()) say("idle", "Vault locked", message ?? "Enter the master password to unlock it.");
+  else say("idle", "Create a vault", message ?? "Choose a master password to start.");
 }
 
 function showClosed(message) {
@@ -26,28 +32,29 @@ function showClosed(message) {
   inside.hidden = true;
   unlock.hidden = false;
   $("items").replaceChildren();
+  $("removed").hidden = true;
+  $("removedText").textContent = "";
+  $("confirm").hidden = true;
+  for (const input of [master, $("name"), $("secret")]) fieldError(input);
   $("add").reset();
   setShown($("secret"), $("secretShow"), false);
   unlock.reset();
   setShown(master, $("masterShow"), false);
   $("masterLabel").textContent = made ? "Master password" : "New master password";
-  open.textContent = made ? "Open the box" : "Make the box";
+  open.textContent = made ? "Unlock" : "Create vault";
   open.disabled = false;
   $("invent").hidden = made;
   erase.hidden = !made;
-  erase.textContent = "Erase the box";
-  body.classList.remove("inside");
-  if (made) say("idle", "The box is locked.", message ?? "Only your master password opens it.");
-  else say("idle", "Make a secret box.", message ?? "One master password locks all the others inside.");
+  sayClosed(message);
   showStolenView();
 }
 
-function button(text, label, action, quiet = true) {
+function button(text, about, action, look = "quiet") {
   const made = document.createElement("button");
   made.type = "button";
-  made.textContent = text;
-  made.setAttribute("aria-label", label);
-  if (quiet) made.className = "quiet";
+  made.className = look;
+  made.dataset.about = about;
+  relabel(made, text);
   made.addEventListener("click", () => action(made));
   return made;
 }
@@ -58,29 +65,41 @@ function drawItems() {
     const name = document.createElement("strong");
     const secret = document.createElement("output");
     const buttons = document.createElement("div");
+    const about = `the password for ${item.name}`;
     name.textContent = item.name;
     secret.textContent = "\u2022".repeat(8);
-    buttons.className = "idea-actions";
+    buttons.className = "actions";
     buttons.append(
-      button("Show", `Show the password for ${item.name}`, (made) => {
+      button("Show", about, (made) => {
         const show = made.textContent === "Show";
         secret.textContent = show ? item.secret : "\u2022".repeat(8);
-        made.textContent = show ? "Hide" : "Show";
+        relabel(made, show ? "Hide" : "Show");
       }),
-      button("Copy", `Copy the password for ${item.name}`, (made) => copyText(item.secret, secret, made)),
-      button("Remove", `Remove ${item.name}`, () => save(session.items.filter((other) => other !== item))),
+      button("Copy", about, (made) => copyText(item.secret, secret, made)),
+      button("Remove", about, () => remove(item), "quiet danger"),
     );
     row.append(name, secret, buttons);
     return row;
   }));
 }
 
+/** Remove an item, and keep the old list in memory until the next change so it can come back. */
+async function remove(item) {
+  const before = session.items;
+  if (!await save(before.filter((other) => other !== item))) return;
+  session.undo = { items: before, index: before.indexOf(item) };
+  $("removedText").textContent = `${item.name} was removed.`;
+  $("removed").hidden = false;
+  $("undo").focus({ preventScroll: true });
+}
+
 function showOpen() {
   unlock.hidden = true;
   inside.hidden = false;
-  body.classList.add("inside");
-  const empty = session.items.length === 0;
-  say("good", "The box is open!", empty ? "Put a pretend password in." : "Raccoon cannot see inside.");
+  $("removed").hidden = true;
+  session.undo = null;
+  const count = session.items.length;
+  say("open", "Vault unlocked", count ? `${count} ${count === 1 ? "password" : "passwords"} saved. It locks after 2 minutes without activity.` : "It is empty. Add a pretend password below.");
   drawItems();
   showStolenView();
   stayOpen();
@@ -90,11 +109,11 @@ function showOpen() {
 async function save(items) {
   const mine = session;
   const saved = await lockItems(items, mine.key, mine.salt);
-  if (session !== mine) return false; // the box was locked while this was running
+  if (session !== mine) return false; // the vault was locked while this was running
   try {
     localStorage.setItem(STORE, JSON.stringify(saved));
   } catch {
-    say("error", "Oops! I can't save.", "This browser will not let Lock keep the box.");
+    say("error", "The vault could not be saved", "This browser is blocking storage for this page.");
     return false;
   }
   mine.items = items;
@@ -104,14 +123,21 @@ async function save(items) {
 
 function stayOpen() {
   clearTimeout(timer);
-  if (session) timer = setTimeout(() => showClosed("Lock closed it, because nobody was here."), AUTO_LOCK);
+  if (session) timer = setTimeout(() => showClosed("It locked after 2 minutes without activity."), AUTO_LOCK);
+}
+
+/** Say what is wrong under the field. What was typed stays there to be corrected. */
+function refuse(text) {
+  sayClosed();
+  fieldError(master, text);
+  master.focus();
 }
 
 async function make(password) {
   const { status } = await checkPassword(password);
   if (status !== "good") {
-    const why = status === "leaked" ? "Raccoon has that one." : "Raccoon could guess that one.";
-    return () => say(status, "Pick a stronger one.", `${why} Lock can make one for you.`);
+    const why = status === "leaked" ? "This password was found in known breaches." : "This password is easy to guess.";
+    return () => refuse(`${why} Choose another, or generate one.`);
   }
   const salt = newSalt();
   const key = await makeKey(password, salt);
@@ -126,7 +152,7 @@ async function reopen(saved, password) {
     const found = await unlockItems(saved, password);
     return () => { session = found; showOpen(); };
   } catch {
-    return () => say("weak", "It did not open.", "That is not the master password. Try again.");
+    return () => refuse("Incorrect master password. Try again.");
   }
 }
 
@@ -134,18 +160,18 @@ unlock.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (open.disabled) return;
   if (!master.value) {
-    say("idle", "Type a password first.", "Lock needs it for the box.");
-    master.focus();
+    refuse("Enter a master password.");
     return;
   }
   open.disabled = true;
+  fieldError(master);
   const saved = read();
-  say("checking", "Lock is working...", saved ? "Is it the right one?" : "Is it strong enough?");
+  say("checking", saved ? "Unlocking the vault" : "Checking the master password");
   let next;
   try {
     next = await (saved ? reopen(saved, master.value) : make(master.value));
   } catch {
-    next = () => say("error", "Oops! I can't look.", "Lock could not reach the list. Check the internet and try again.");
+    next = () => say("error", "The check could not be completed", "Have I Been Pwned could not be reached. Check your connection and try again.");
   }
   open.disabled = false;
   await next();
@@ -159,7 +185,8 @@ $("add").addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = $("name").value.trim(), secret = $("secret").value;
   if (!name || !secret) {
-    say("good", "Fill in both.", "What is it for, and what is the pretend password?");
+    fieldError($("name"), name ? "" : "Enter an account name.");
+    fieldError($("secret"), secret ? "" : "Enter a pretend password.");
     (name ? $("secret") : $("name")).focus();
     return;
   }
@@ -172,21 +199,31 @@ $("add").addEventListener("submit", async (event) => {
 for (const [id, input, toggle] of [["invent", master, "masterShow"], ["inventSecret", $("secret"), "secretShow"]]) {
   $(id).addEventListener("click", async () => {
     input.value = suggestPassword("", await loadWords());
+    fieldError(input);
     setShown(input, $(toggle), true);
-    if (!session) say("idle", "Here is a strong one.", "Write it down. Nobody can find it for you later.");
+    if (!session) say("idle", "Master password generated", "Write it down. It cannot be recovered if you lose it.");
   });
 }
 
-erase.addEventListener("click", () => {
-  if (erase.textContent === "Erase the box") {
-    erase.textContent = "Tap again to erase it";
-    return;
-  }
+function askErase(ask) {
+  $("confirm").hidden = !ask;
+  erase.hidden = ask;
+  (ask ? $("eraseNo") : erase).focus({ preventScroll: true });
+}
+erase.addEventListener("click", () => askErase(true));
+$("eraseNo").addEventListener("click", () => askErase(false));
+$("eraseYes").addEventListener("click", () => {
   localStorage.removeItem(STORE);
-  showClosed("The old box is gone. You can make a new one.");
+  showClosed("The old vault was erased. You can create a new one.");
+  master.focus({ preventScroll: true });
 });
 
-$("shut").addEventListener("click", () => showClosed());
+$("undo").addEventListener("click", async () => {
+  const { items, index } = session.undo;
+  if (await save(items)) $("items").children[index].querySelector("button").focus({ preventScroll: true });
+});
+
+$("shut").addEventListener("click", () => { showClosed(); master.focus({ preventScroll: true }); });
 for (const kind of ["pointerdown", "keydown"]) addEventListener(kind, stayOpen);
 addEventListener("pagehide", () => showClosed()); // also when the browser keeps the page for the Back button
 addEventListener("storage", (event) => { if (event.key === STORE || event.key === null) showClosed(); }); // changed in another tab

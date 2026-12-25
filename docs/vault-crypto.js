@@ -33,7 +33,7 @@ export async function lockItems(items, key, salt) {
 
 /** Returns { items, key, salt }. Throws if the master password is wrong or the saved data was changed. */
 export async function unlockItems(saved, master) {
-  if (saved.version !== VERSION) throw new Error("This box was made by another version.");
+  if (saved.version !== VERSION) throw new Error("This vault was made by another version.");
   const salt = toBytes(saved.salt);
   const key = await makeKey(master, salt);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: toBytes(saved.iv) }, key, toBytes(saved.data));
