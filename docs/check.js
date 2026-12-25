@@ -9,6 +9,7 @@ export const API = "https://api.pwnedpasswords.com/range/";
 const SEQUENCES = ["abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const COMMON_WORDS = ["password", "letmein", "welcome", "admin", "iloveyou", "monkey", "dragon", "football"];
 const RANDOM_WORDS = 4;
+const SAMPLE = 14; // look-alikes to show on the page
 
 const flip = (text) => [...text].reverse().join("");
 const RUNS = SEQUENCES.flatMap((seq) => [seq, flip(seq)])
@@ -61,7 +62,9 @@ export async function checkPassword(password) {
   const count = leaked.get(suffix) ?? 0;
   const checks = checkStrength(password);
   const strong = Object.values(checks).every(Boolean);
-  return { status: count ? "leaked" : strong ? "good" : "weak", count, prefix, lookalikes: leaked.size, checks };
+  const others = [...leaked.keys()].filter((other) => other !== suffix);
+  const sample = others.filter((_, i) => i % Math.ceil(others.length / SAMPLE) === 0); // spread over the whole reply
+  return { status: count ? "leaked" : strong ? "good" : "weak", count, prefix, lookalikes: leaked.size, sample, checks };
 }
 
 let words;

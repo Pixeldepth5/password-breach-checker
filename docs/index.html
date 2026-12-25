@@ -5,89 +5,166 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Is your password stolen?</title>
-  <meta name="description" content="Checks if a password is on the list of stolen passwords, without sharing it.">
-  <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <title>Password Breach Checker</title>
+  <meta name="description" content="Check if a password has appeared in a known data breach. The password never leaves your browser.">
+  <link rel="preload" href="fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" type="module"></script>
 </head>
-<body data-state="idle">
+<body data-state="idle" class="checker">
 
-<main class="stage">
-  <div class="talk">
-    <div class="answer" role="status" aria-live="polite">
-      <h1 id="title">Is your password stolen?</h1>
-      <p id="message">Raccoon steals passwords. Lock can check if he has yours.</p>
-    </div>
+<a class="skip" href="#main">Skip to main content</a>
 
-    <div id="idea" class="idea" role="group" aria-labelledby="ideaTitle" hidden>
-      <p id="ideaTitle">Try this strong one</p>
-      <output id="suggestion"></output>
-      <div class="idea-actions">
-        <button type="button" id="copy">Copy password</button>
-        <button type="button" id="another" class="quiet">New idea</button>
-      </div>
-    </div>
-
-    <form id="form" novalidate>
-      <label for="password">Your password</label>
-      <div class="field">
-        <input id="password" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
-               autocorrect="off" spellcheck="false" aria-describedby="note">
-        <button type="button" id="reveal" class="quiet reveal" aria-pressed="false">Show</button>
-      </div>
-      <p id="note" class="note">Your password never leaves this device.</p>
-      <div class="actions">
-        <button type="submit" id="go">Check password</button>
-        <button type="button" id="speak" class="quiet" hidden>Read to me</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="scene" id="scene" aria-hidden="true"></div>
-  <nav class="more">
-    <a href="#how">For grown-ups</a>
-    <a href="vault.html">Secret box</a>
+<header class="bar">
+  <a class="brand" href="./"><svg aria-hidden="true"><use href="icons.svg#shield"/></svg>Password Breach Checker</a>
+  <nav aria-label="Main">
+    <a href="./" aria-current="page">Checker</a>
+    <a href="vault.html">Vault</a>
+    <a href="https://github.com/Pixeldepth5/password-breach-checker">GitHub</a>
   </nav>
+  <button type="button" id="motion" class="motion" aria-label="Pause animations"><svg aria-hidden="true"><use id="motionIcon" href="icons.svg#pause"/></svg><span id="motionText">Pause</span></button>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <div class="tool">
+      <h1>Has your password been leaked?</h1>
+      <p class="lead">Compare it with passwords from known data breaches. The password itself never leaves your browser.</p>
+      <div class="card">
+        <form id="form" novalidate>
+          <label for="password">Password</label>
+          <div class="entry">
+            <div class="field">
+              <input id="password" type="password" maxlength="256" autocomplete="off" autocapitalize="off"
+                     autocorrect="off" spellcheck="false">
+              <button type="button" id="reveal" class="reveal" aria-pressed="false">Show</button>
+            </div>
+            <button type="submit" id="go">Check password</button>
+          </div>
+          <p id="passwordError" class="error" role="alert" hidden></p>
+        </form>
+
+        <div class="result">
+          <div class="status" role="status">
+            <svg class="icon" aria-hidden="true"><use id="icon" href="icons.svg#shield"/></svg>
+            <div>
+              <p id="title"></p>
+              <p id="message"></p>
+            </div>
+          </div>
+          <ul id="rules" class="rules" aria-label="Strength checks" hidden>
+            <li data-rule="long">12 or more characters</li>
+            <li data-rule="mixed">Letters, numbers and symbols, or 20 or more characters</li>
+            <li data-rule="no_pattern">No common words or patterns, like 1234 or aaaa</li>
+          </ul>
+          <div id="idea" class="idea" role="group" aria-labelledby="ideaTitle" hidden>
+            <p id="ideaTitle">Suggested replacement</p>
+            <output id="suggestion"></output>
+            <div class="actions">
+              <button type="button" id="copy" class="quiet">Copy</button>
+              <button type="button" id="another" class="quiet">Suggest another</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <figure class="stream" data-moves>
+      <div class="rows" id="above" aria-hidden="true"><div class="track"></div></div>
+      <p class="mine" aria-hidden="true"><b id="sent">CBFDA</b>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</p>
+      <figcaption id="codeNote">Example: the hash of "password123". Only CBFDA is sent. About 2,000 leaked hashes start the same way.</figcaption>
+      <div class="rows" id="below" aria-hidden="true"><div class="track"></div></div>
+    </figure>
+  </section>
+
+  <section class="ledger">
+    <h2>What leaves your browser</h2>
+    <div class="columns">
+      <div class="sent">
+        <h3>Sent</h3>
+        <p class="request">api.pwnedpasswords.com/range/<b id="request">CBFDA</b></p>
+        <p><span id="requestNote">Example request for "password123".</span> This is all the service learns about the password. Like any website, it can also see your IP address.</p>
+      </div>
+      <div class="kept">
+        <h3>Never sent</h3>
+        <ul>
+          <li><svg aria-hidden="true"><use href="icons.svg#lock"/></svg>The password</li>
+          <li><svg aria-hidden="true"><use href="icons.svg#lock"/></svg>The other 35 characters of its hash</li>
+          <li><svg aria-hidden="true"><use href="icons.svg#lock"/></svg>Whether it was found in a breach</li>
+          <li><svg aria-hidden="true"><use href="icons.svg#lock"/></svg>The suggested replacement</li>
+        </ul>
+      </div>
+    </div>
+    <p class="verify">You can confirm this. Watch your browser's network panel during a check, or <a href="https://github.com/Pixeldepth5/password-breach-checker">read the code and its tests</a>.</p>
+  </section>
+
+  <section id="how" class="how" data-moves>
+    <h2>How the check stays private</h2>
+    <div class="cells">
+      <article class="wide tinted">
+        <h3>Your browser hashes the password</h3>
+        <p>SHA-1 turns "password123" into these 40 characters. The password goes no further than this page.</p>
+        <p class="unseen">CBFDAC6008F9CAB4083784CBD1874F76618D2A97</p>
+        <p class="hash" aria-hidden="true"><b id="hashStart">CBFDA</b><span id="hashRest">C6008F9CAB4083784CBD1874F76618D2A97</span></p>
+      </article>
+      <article class="narrow solid">
+        <h3>Only the first 5 characters are sent</h3>
+        <p><a href="https://haveibeenpwned.com/Passwords">Have I Been Pwned</a> replies with every leaked hash that starts the same way.</p>
+        <p id="ticks" class="ticks" aria-hidden="true"></p>
+        <p class="unseen">5 of 40</p>
+        <p class="figure" aria-hidden="true"><b id="sentCount">5</b> <span>of 40</span></p>
+      </article>
+      <article class="full">
+        <div>
+          <h3>Your browser looks for an exact match</h3>
+          <p>The service never learns which hash was yours, or if it matched. This method is called k-anonymity.</p>
+        </div>
+        <ul class="compare">
+          <li>987511D0D0628A15046D3BAD8E6493EA2F0</li>
+          <li>A8F6D29BBEE7F768A67B8D61B262D7F3DA0</li>
+          <li>BA94D13DCDD5FA5D1D74BC478514ABE0836</li>
+          <li class="hit">C6008F9CAB4083784CBD1874F76618D2A97 <span>Exact match</span></li>
+          <li>CBE370A7077B1A3116076A309208BE0A399</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="build" class="build" data-moves>
+    <h2>What makes a suggestion strong</h2>
+    <p class="unseen">3,648,641,283,072,256</p>
+    <p id="number" class="number" aria-hidden="true">3,648,641,283,072,256</p>
+    <p class="lead">That is how many ways there are to pick 4 random words from a list of 7,772. Each suggestion is one of them.</p>
+    <dl class="parts">
+      <div><dt>Tugboat</dt><dd>Your word, kept to help you remember. It adds no strength.</dd></div>
+      <div class="strong"><dt><span class="unseen">film-pureness-ipad-defacing</span><span id="picks" class="picks" aria-hidden="true"><span class="pick">film</span><span class="pick">pureness</span><span class="pick">ipad</span><span class="pick">defacing</span></span></dt><dd>4 words picked at random in your browser. All of the strength comes from here.</dd></div>
+      <div><dt>7</dt><dd>Your number, kept for the same reason.</dd></div>
+    </dl>
+  </section>
+
+  <section class="promo">
+    <div>
+      <h2>See how a password manager works</h2>
+      <p>The practice vault encrypts a list of pretend passwords with one master password, and shows you what a thief would find.</p>
+      <a class="button" href="vault.html">Open the vault</a>
+    </div>
+    <picture>
+      <source srcset="screenshots/vault-dark.jpg" media="(prefers-color-scheme: dark)">
+      <img src="screenshots/vault.jpg" alt="The practice vault, unlocked, next to the encrypted text saved in the browser" width="1094" height="718" loading="lazy">
+    </picture>
+  </section>
+
+  <section class="note">
+    <h2>What a clear result means</h2>
+    <p>"Not found" means the password is not in the published breach data. It does not prove that the password is safe. Use a different one for every account, and keep them in a password manager.</p>
+    <a class="button" href="#password">Check password</a>
+  </section>
 </main>
 
-<section id="how" class="how">
-  <div class="intro">
-    <div>
-      <h2>How it checks without sharing your password</h2>
-      <p class="lead">Your password is scrambled into a 40-character code. Only the first 5 characters leave this device.</p>
-    </div>
-    <svg class="guide" data-mascot viewBox="0 0 320 380" aria-hidden="true">
-      <ellipse class="guide-shadow" cx="164" cy="366" rx="138" ry="13"/>
-      <use href="#lock-rig"/>
-    </svg>
-  </div>
-
-  <figure class="code">
-    <div class="cells" id="cells" aria-hidden="true"></div>
-    <figcaption id="codeNote">Example: the password "password123". Its first 5 characters are CBFDA.</figcaption>
-  </figure>
-
-  <div class="facts">
-    <div class="walk">
-      <p><strong>We ask for look-alikes.</strong> Have I Been Pwned, a public list of leaked passwords, sends back every leaked code that starts with those 5 characters.</p>
-      <p><strong>We compare them here.</strong> Your device looks for an exact match. The list never learns which code was yours, or if it matched.</p>
-      <p>This is called <strong>k-anonymity</strong>. You hide in a crowd of <span id="crowd">about 2,000</span> look-alikes.</p>
-    </div>
-    <div class="rules">
-      <h3>What makes a password hard to guess</h3>
-      <ul id="rules">
-        <li data-rule="long">12 or more characters</li>
-        <li data-rule="mixed">Letters, numbers and symbols, or 20 or more characters</li>
-        <li data-rule="no_pattern">No common words, 1234 or aaaa</li>
-      </ul>
-    </div>
-  </div>
-  <p class="limits"><strong>Where the strong one comes from.</strong> It keeps your word and number so you can remember it, then adds 4 random words. Those give about 3.6 quadrillion combinations. It is made on this device and never sent. Save it in a password manager.</p>
-  <p class="limits">"Not on the list" means nobody has published it yet. It is not a promise that it is safe. Use a different password for every account.</p>
-  <p class="limits"><a href="https://github.com/Pixeldepth5/password-breach-checker">Read the code on GitHub</a>. This is a student project.</p>
-</section>
+<footer>
+  <p>A student project. Breach data from <a href="https://haveibeenpwned.com/">Have I Been Pwned</a>. Word list from the <a href="https://www.eff.org/dice">EFF</a>.</p>
+</footer>
 </body>
 </html>
